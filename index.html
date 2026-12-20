@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador DERM.US</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14110f; --panel:#1d1916; --line:#3a322b; --cream:#f4ece1; --muted:#b5a898;
+    --gold:#c9a46a; --gold-soft:rgba(201,164,106,.18); --green:#8fbf8a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--cream);font-family:Inter,system-ui,sans-serif;min-height:100vh;padding:32px 20px}
+  .wrap{max-width:1080px;margin:0 auto}
+  header{margin-bottom:28px}
+  .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+  h1{font-family:"Cormorant Garamond",serif;font-weight:500;font-size:40px;line-height:1.1;margin-top:8px}
+  h1 em{color:var(--gold);font-style:italic}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:20px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px}
+  .field{margin-bottom:24px}
+  .field:last-child{margin-bottom:0}
+  .label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--muted);margin-bottom:10px}
+  .label b{font-size:20px;color:var(--cream);font-weight:600}
+  input[type=range]{width:100%;accent-color:var(--gold);height:4px;cursor:pointer}
+  .seg{display:flex;gap:8px}
+  .seg button{flex:1;background:transparent;border:1px solid var(--line);color:var(--muted);padding:10px 8px;border-radius:10px;font:500 13px Inter,sans-serif;cursor:pointer;line-height:1.35}
+  .seg button.on{border-color:var(--gold);background:var(--gold-soft);color:var(--cream)}
+  .seg button small{display:block;font-size:11px;opacity:.8}
+  .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:20px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .kpi .k{font-size:12px;color:var(--muted);letter-spacing:.02em}
+  .kpi .v{font-family:"Cormorant Garamond",serif;font-size:38px;font-weight:600;margin-top:6px;line-height:1}
+  .kpi .s{font-size:12px;color:var(--muted);margin-top:8px}
+  .kpi.hl{border-color:var(--gold);background:linear-gradient(180deg,var(--gold-soft),transparent)}
+  .kpi.hl .v{color:var(--gold)}
+  .chart-title{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+  .chart-title h2{font-family:"Cormorant Garamond",serif;font-weight:500;font-size:24px}
+  .legend{display:flex;gap:16px;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  svg{width:100%;height:auto;display:block}
+  .compare{margin-top:20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .compare .big{font-family:"Cormorant Garamond",serif;font-size:44px;color:var(--gold);font-weight:600;line-height:1}
+  .compare p{font-size:14px;color:var(--muted);max-width:520px;line-height:1.5}
+  .compare p b{color:var(--cream)}
+  footer{margin-top:22px;font-size:11px;color:#7d7266;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Mentoria DERM.US · Simulação</div>
+    <h1>Quanto o ultrassom dermatológico <em>pode representar</em> na sua prática</h1>
+  </header>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="field">
+        <div class="label">Valor cobrado por exame dermatológico <b id="o-preco"></b></div>
+        <input id="preco" type="range" min="300" max="2000" step="50" value="800">
+      </div>
+      <div class="field">
+        <div class="label">Exames por semana <b id="o-semana"></b></div>
+        <input id="semana" type="range" min="1" max="30" step="1" value="5">
+      </div>
+      <div class="field">
+        <div class="label">Mês em que começa a atender <b id="o-inicio"></b></div>
+        <input id="inicio" type="range" min="1" max="6" step="1" value="2">
+      </div>
+      <div class="field">
+        <div class="label">Quanto recebe hoje por exame de USG geral <b id="o-geral"></b></div>
+        <input id="geral" type="range" min="30" max="300" step="10" value="80">
+      </div>
+      <div class="field">
+        <div class="label">Forma de investimento</div>
+        <div class="seg" id="plano">
+          <button data-p="parc" class="on">12x de R$ 3.907<small>cartão</small></button>
+          <button data-p="vista">R$ 38.000<small>à vista</small></button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="kpis">
+        <div class="kpi hl">
+          <div class="k">Faturamento mensal com o exame</div>
+          <div class="v" id="k-mes"></div>
+          <div class="s" id="k-mes-s"></div>
+        </div>
+        <div class="kpi">
+          <div class="k">Exames por mês que pagam a parcela</div>
+          <div class="v" id="k-parcela"></div>
+          <div class="s" id="k-parcela-s"></div>
+        </div>
+        <div class="kpi">
+          <div class="k">Investimento recuperado</div>
+          <div class="v" id="k-payback"></div>
+          <div class="s" id="k-payback-s"></div>
+        </div>
+        <div class="kpi">
+          <div class="k">Faturamento acumulado em 12 meses</div>
+          <div class="v" id="k-ano"></div>
+          <div class="s">a partir da entrada na mentoria</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="chart-title">
+          <h2>Primeiros 12 meses</h2>
+          <div class="legend">
+            <span><i style="background:var(--gold)"></i>Faturamento acumulado</span>
+            <span><i style="background:var(--cream);height:2px;vertical-align:3px"></i>Investimento acumulado</span>
+          </div>
+        </div>
+        <svg id="chart" viewBox="0 0 640 260" role="img" aria-label="Gráfico de faturamento acumulado versus investimento"></svg>
+        <div class="compare">
+          <div class="big" id="c-eq"></div>
+          <p id="c-txt"></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>Simulação ilustrativa com os valores informados. Não é promessa de resultado: o faturamento depende da demanda local, da agenda e da dedicação de cada médico. Referência de mercado: mentorandas que cobram até R$ 1.000 por exame.</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const brl = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const brlK = v => v >= 1000 ? 'R$ ' + (v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1}) + ' mil' : brl(v);
+const PLANOS = { parc:{ parcela:3907.03, n:12, total:46884.36 }, vista:{ parcela:38000, n:1, total:38000 } };
+let plano = 'parc';
+const SEMANAS_MES = 4.33;
+
+document.querySelectorAll('#plano button').forEach(b => b.onclick = () => {
+  plano = b.dataset.p;
+  document.querySelectorAll('#plano button').forEach(x => x.classList.toggle('on', x === b));
+  calc();
+});
+['preco','semana','inicio','geral'].forEach(id => $(id).oninput = calc);
+
+function calc(){
+  const preco = +$('preco').value, semana = +$('semana').value, inicio = +$('inicio').value, geral = +$('geral').value;
+  const p = PLANOS[plano];
+  $('o-preco').textContent = brl(preco);
+  $('o-semana').textContent = semana;
+  $('o-inicio').textContent = inicio + 'º mês';
+  $('o-geral').textContent = brl(geral);
+
+  const examesMes = Math.round(semana * SEMANAS_MES);
+  const mensal = examesMes * preco;
+
+  // séries mensais (mês 1..12)
+  const fat = [], inv = [];
+  let accF = 0, accI = 0, payback = null;
+  for(let m = 1; m <= 12; m++){
+    if(m >= inicio) accF += mensal;
+    accI += (m <= p.n) ? p.parcela : 0;
+    fat.push(accF); inv.push(accI);
+    if(payback === null && accF >= p.total) payback = m;
+  }
+
+  $('k-mes').textContent = brlK(mensal);
+  $('k-mes-s').textContent = examesMes + ' exames × ' + brl(preco);
+  if(plano === 'parc'){
+    const n = Math.ceil(p.parcela / preco);
+    $('k-parcela').textContent = n;
+    $('k-parcela-s').textContent = 'cerca de ' + Math.ceil(n / SEMANAS_MES) + ' por semana para cobrir ' + brl(p.parcela);
+  } else {
+    const n = Math.ceil(p.total / preco);
+    $('k-parcela').textContent = n;
+    $('k-parcela-s').textContent = 'exames no total para cobrir ' + brl(p.total);
+  }
+  $('k-payback').textContent = payback ? payback + 'º mês' : '> 12 meses';
+  $('k-payback-s').textContent = 'investimento total ' + brl(p.total);
+  $('k-ano').textContent = brlK(accF);
+
+  const eq = Math.round(preco / geral);
+  $('c-eq').textContent = eq + '×';
+  $('c-txt').innerHTML = 'Cada exame dermatológico a <b>' + brl(preco) + '</b> equivale a <b>' + eq +
+    ' exames de USG geral</b> a ' + brl(geral) + '. Para faturar o mesmo que ' + examesMes +
+    ' exames dermatológicos por mês, seriam necessários <b>' + (eq * examesMes).toLocaleString('pt-BR') + ' exames de USG geral</b>.';
+
+  draw(fat, inv, p.total, payback);
+}
+
+function draw(fat, inv, total, payback){
+  const W = 640, H = 260, L = 56, R = 12, T = 14, B = 30;
+  const max = Math.max(...fat, ...inv, total) * 1.08 || 1;
+  const x = i => L + (i + .5) * (W - L - R) / 12;
+  const y = v => T + (H - T - B) * (1 - v / max);
+  const bw = (W - L - R) / 12 * .56;
+  let s = '';
+  for(let g = 0; g <= 4; g++){
+    const v = max / 4 * g, yy = y(v);
+    s += `<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="#3a322b" stroke-width="1"/>`;
+    s += `<text x="${L-8}" y="${yy+4}" fill="#8c8073" font-size="10" text-anchor="end" font-family="Inter">${brlK(v).replace('R$ ','')}</text>`;
+  }
+  fat.forEach((v, i) => {
+    const op = payback && i + 1 >= payback ? 1 : .55;
+    s += `<rect x="${x(i)-bw/2}" y="${y(v)}" width="${bw}" height="${Math.max(0, y(0)-y(v))}" rx="3" fill="#c9a46a" opacity="${op}"/>`;
+    s += `<text x="${x(i)}" y="${H-10}" fill="#8c8073" font-size="10" text-anchor="middle" font-family="Inter">${i+1}</text>`;
+  });
+  s += `<polyline fill="none" stroke="#f4ece1" stroke-width="2" points="${inv.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
+  inv.forEach((v,i) => s += `<circle cx="${x(i)}" cy="${y(v)}" r="2.5" fill="#f4ece1"/>`);
+  if(payback){
+    const px = x(payback - 1);
+    s += `<text x="${px}" y="${y(fat[payback-1]) - 8}" fill="#8fbf8a" font-size="11" font-weight="600" text-anchor="middle" font-family="Inter">retorno</text>`;
+  }
+  $('chart').innerHTML = s;
+}
+calc();
+</script>
+</body>
+</html>
